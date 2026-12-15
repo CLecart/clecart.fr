@@ -43,6 +43,53 @@ function observeVideoVisibility(video) {
 }
 
 /**
+ * Play a video's original file once it goes full screen
+ * @function showFullDefinitionInFullScreen
+ * @description A card plays a 480p cut sized for its slot, light on the page; full screen stretches it far past that,
+ * where on-screen text turns unreadable. Entering full screen switches the video to its original file
+ * (data-src-hd), at the same moment and in the same playing state. The switch happens once: the original, already
+ * loaded, stays after full screen ends. iOS Safari plays full screen in its own player, and fires
+ * webkitbeginfullscreen on the video instead of fullscreenchange on the document.
+ * @param {HTMLVideoElement} video - Video to watch
+ * @returns {void}
+ */
+function showFullDefinitionInFullScreen(video) {
+  const original = video.dataset.srcHd;
+  if (!original) {
+    return;
+  }
+
+  let switched = false;
+  const switchToOriginal = () => {
+    if (switched) {
+      return;
+    }
+    switched = true;
+    const { currentTime, paused } = video;
+    video.addEventListener(
+      "loadedmetadata",
+      () => {
+        video.currentTime = currentTime;
+        if (!paused) {
+          video
+            .play()
+            .catch((error) => console.warn("Playback was blocked:", error));
+        }
+      },
+      { once: true }
+    );
+    video.src = original;
+  };
+
+  document.addEventListener("fullscreenchange", () => {
+    if (document.fullscreenElement === video) {
+      switchToOriginal();
+    }
+  });
+  video.addEventListener("webkitbeginfullscreen", switchToOriginal);
+}
+
+/**
  * Prepare every video on the page for mobile constraints and offscreen pausing
  * @function initVideoHandler
  * @description Runs synchronously: main.js already calls this from a load
@@ -82,5 +129,6 @@ export function initVideoHandler() {
     }
 
     observeVideoVisibility(video);
+    showFullDefinitionInFullScreen(video);
   });
 }

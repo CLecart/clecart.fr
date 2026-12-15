@@ -48,7 +48,9 @@ function observeVideoVisibility(video) {
  * @description A card plays a 480p cut sized for its slot, light on the page; full screen stretches it far past that,
  * where on-screen text turns unreadable. Entering full screen switches the video to its original file
  * (data-src-hd), at the same moment and in the same playing state. The switch happens once: the original, already
- * loaded, stays after full screen ends. iOS Safari plays full screen in its own player, and fires
+ * loaded, stays after full screen ends. A new source pauses the video, and a phone may load nothing until playback
+ * is asked, whatever preload says: a playing video is asked to play at once, not once its metadata arrive.
+ * iOS Safari plays full screen in its own player, and fires
  * webkitbeginfullscreen on the video instead of fullscreenchange on the document.
  * @param {HTMLVideoElement} video - Video to watch
  * @returns {void}
@@ -70,15 +72,16 @@ function showFullDefinitionInFullScreen(video) {
       "loadedmetadata",
       () => {
         video.currentTime = currentTime;
-        if (!paused) {
-          video
-            .play()
-            .catch((error) => console.warn("Playback was blocked:", error));
-        }
       },
       { once: true }
     );
+    video.preload = "auto";
     video.src = original;
+    if (!paused) {
+      video
+        .play()
+        .catch((error) => console.warn("Playback was blocked:", error));
+    }
   };
 
   document.addEventListener("fullscreenchange", () => {
